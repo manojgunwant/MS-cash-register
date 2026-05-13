@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="MK Cash">
+<title>MK Cash Register</title>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --green: #0f6b3a;
+    --red: #c0392b;
+    --paper: #fdf8f0;
+    --line: #d4c9b0;
+    --accent: #e8792a;
+    --shadow: rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans', sans-serif; background: #e8e0d0; min-height: 100vh; color: var(--ink); }
+
+  /* ── Loading ── */
+  .loading-screen {
+    position: fixed; inset: 0; background: var(--ink);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999;
+  }
+  .loading-screen h2 { font-family: 'Kalam', cursive; color: white; font-size: 24px; margin-bottom: 12px; }
+  .loading-screen p { color: rgba(255,255,255,0.5); font-size: 13px; }
+  .spinner {
+    width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite; margin-bottom: 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Account Selector ── */
+  .account-screen {
+    min-height: 100vh; background: var(--ink);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 30px 20px;
+  }
+  .account-screen.show { display: flex; }
+  .account-screen h1 { font-family: 'Kalam', cursive; color: white; font-size: 26px; margin-bottom: 6px; }
+  .account-screen .subtitle { color: rgba(255,255,255,0.4); font-size: 11px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; }
+  .sync-status { font-size: 11px; margin-bottom: 30px; padding: 4px 12px; border-radius: 20px; }
+  .sync-status.ok { background: rgba(74,222,128,0.15); color: #4ade80; }
+  .sync-status.err { background: rgba(248,113,113,0.15); color: #f87171; }
+  .account-cards { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+  .account-card {
+    background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 18px 20px; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .account-card:active { background: rgba(255,255,255,0.14); }
+  .account-avatar {
+    width: 50px; height: 50px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Kalam', cursive; font-size: 18px; font-weight: 700; color: white; flex-shrink: 0;
+  }
+  .account-info { flex: 1; }
+  .account-name { font-family: 'Kalam', cursive; font-size: 21px; color: white; font-weight: 700; }
+  .account-bal-label { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 3px; }
+  .account-bal-amt { font-size: 16px; font-weight: 700; color: #4ade80; margin-top: 1px; }
+  .account-arrow { color: rgba(255,255,255,0.25); font-size: 22px; }
+
+  /* ── Register Screen ── */
+  .register-screen { display: none; }
+  .register-screen.show { display: block; }
+  .header {
+    background: var(--ink); color: white; padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .back-btn {
+    background: rgba(255,255,255,0.1); border: none; color: white;
+    width: 34px; height: 34px; border-radius: 8px; font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .header-info { flex: 1; }
+  .header-info h1 { font-family: 'Kalam', cursive; font-size: 20px; line-height: 1.1; }
+  .header-info .acc-label { font-size: 10px; opacity: 0.4; text-transform: uppercase; letter-spacing: 1px; }
+  .header-right { text-align: right; }
+  .header-right .label { font-size: 10px; opacity: 0.45; text-transform: uppercase; letter-spacing: 1px; }
+  .header-right .amount { font-size: 18px; font-weight: 700; color: #4ade80; }
+  .sync-btn {
+    background: rgba(255,255,255,0.1); border: none; color: white;
+    width: 32px; height: 32px; border-radius: 8px; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .sync-btn.syncing { animation: spin 1s linear infinite; }
+
+  .date-bar {
+    background: rgba(26,26,46,0.97); border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 7px 12px; display: flex; align-items: center; gap: 8px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .date-bar::-webkit-scrollbar { display: none; }
+  .date-chip {
+    flex-shrink: 0; padding: 4px 11px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.6);
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .date-chip.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  .main { padding: 12px 12px 100px; max-width: 500px; margin: 0 auto; }
+
+  .day-card {
+    background: var(--paper); border-radius: 4px;
+    box-shadow: 0 2px 12px var(--shadow), 2px 2px 0 #c8b89a;
+    margin-bottom: 16px; overflow: hidden; position: relative;
+  }
+  .day-card::before { content: ''; position: absolute; left: 28px; top: 0; bottom: 0; width: 1.5px; background: rgba(220,50,50,0.28); }
+  .day-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(to bottom, transparent, transparent 31px, var(--line) 31px, var(--line) 32px);
+    pointer-events: none; opacity: 0.32;
+  }
+  .day-header {
+    background: var(--ink); color: white; padding: 8px 12px 8px 36px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative; z-index: 1;
+  }
+  .day-date { font-family: 'Kalam', cursive; font-size: 15px; font-weight: 700; }
+  .day-opening { font-size: 12px; opacity: 0.72; }
+  .day-opening span { font-weight: 700; color: #fbbf24; }
+
+  .entry {
+    display: flex; align-items: center; padding: 7px 10px 7px 36px;
+    position: relative; z-index: 1; gap: 6px;
+  }
+  .entry-type {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .entry-type.in { background: #d1fae5; color: var(--green); }
+  .entry-type.out { background: #fee2e2; color: var(--red); }
+  .entry-desc { flex: 1; font-family: 'Kalam', cursive; font-size: 14px; color: #333; line-height: 1.3; }
+  .entry-party { font-size: 11px; color: #777; font-family: 'Noto Sans', sans-serif; }
+  .entry-amount { font-family: 'Kalam', cursive; font-size: 15px; font-weight: 700; min-width: 78px; text-align: right; }
+  .entry-amount.in { color: var(--green); }
+  .entry-amount.out { color: var(--red); }
+  .entry-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s; }
+  .entry:hover .entry-actions { opacity: 1; }
+  .btn-icon {
+    width: 26px; height: 26px; border: none; border-radius: 4px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; background: rgba(0,0,0,0.07); color: #555;
+  }
+
+  .add-entry-area { padding: 8px 10px 8px 36px; position: relative; z-index: 1; }
+  .add-entry-btn {
+    width: 100%; padding: 7px; border: 1.5px dashed #bbb; border-radius: 4px;
+    background: transparent; font-family: 'Kalam', cursive; font-size: 14px;
+    color: #999; cursor: pointer; text-align: center; transition: all 0.2s;
+  }
+  .add-entry-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .day-footer {
+    background: var(--ink); padding: 8px 12px 8px 36px;
+    display: flex; justify-content: space-between; align-items: center;
+    position: relative; z-index: 1;
+  }
+  .day-summary { display: flex; gap: 14px; }
+  .sum-item { font-size: 11px; color: rgba(255,255,255,0.6); }
+  .sum-item span { font-weight: 700; display: block; font-size: 13px; }
+  .sum-item.in span { color: #4ade80; }
+  .sum-item.out span { color: #f87171; }
+  .day-closing { text-align: right; }
+  .day-closing .label { font-size: 10px; color: rgba(255,255,255,0.4); }
+  .day-closing .bal { font-family: 'Kalam', cursive; font-size: 18px; font-weight: 700; color: #fbbf24; text-decoration: underline; text-underline-offset: 3px; }
+
+  .add-day-btn {
+    width: 100%; padding: 14px; border: 2px dashed #aaa; border-radius: 6px;
+    background: rgba(255,255,255,0.5); font-family: 'Kalam', cursive; font-size: 16px;
+    color: #888; cursor: pointer; text-align: center; transition: all 0.2s; margin-bottom: 16px;
+  }
+  .add-day-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .empty { text-align: center; padding: 50px 20px; color: #aaa; }
+  .empty .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty p { font-family: 'Kalam', cursive; font-size: 16px; }
+
+  /* ── Modals ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    z-index: 200; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: white; border-radius: 16px 16px 0 0; padding: 20px;
+    width: 100%; max-width: 500px; animation: slideUp 0.25s ease;
+    max-height: 90vh; overflow-y: auto;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal h3 { font-family: 'Kalam', cursive; font-size: 18px; margin-bottom: 14px; color: var(--ink); border-bottom: 2px solid var(--line); padding-bottom: 8px; }
+
+  .type-toggle { display: flex; border-radius: 8px; overflow: hidden; border: 2px solid var(--line); margin-bottom: 14px; }
+  .type-btn { flex: 1; padding: 10px; border: none; font-family: 'Kalam', cursive; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; background: white; }
+  .type-btn.in.active { background: var(--green); color: white; }
+  .type-btn.out.active { background: var(--red); color: white; }
+  .type-btn:not(.active) { color: #bbb; }
+
+  .cat-label { font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .cat-chip { padding: 5px 10px; border-radius: 20px; border: 1.5px solid #ddd; font-size: 12px; cursor: pointer; background: white; transition: all 0.15s; }
+  .cat-chip.selected { border-color: var(--accent); background: var(--accent); color: white; }
+
+  .form-row { margin-bottom: 12px; }
+  .form-row label { display: block; font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .form-row input {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px;
+    font-family: 'Kalam', cursive; font-size: 16px; color: var(--ink); background: var(--paper); outline: none;
+  }
+  .form-row input:focus { border-color: var(--accent); }
+  .form-row input[type=number] { font-size: 20px; font-weight: 700; }
+
+  .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .btn-save { flex: 1; padding: 12px; background: var(--ink); color: white; border: none; border-radius: 8px; font-family: 'Kalam', cursive; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .btn-cancel { padding: 12px 20px; background: white; color: #888; border: 1.5px solid #ddd; border-radius: 8px; font-size: 14px; cursor: pointer; }
+
+  .del-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 300; align-items: center; justify-content: center; }
+  .del-overlay.show { display: flex; }
+  .del-box { background: white; border-radius: 12px; padding: 24px; width: 280px; text-align: center; }
+  .del-box p { margin-bottom: 16px; color: #333; font-size: 15px; }
+  .del-box strong { color: var(--red); }
+  .del-btns { display: flex; gap: 10px; justify-content: center; }
+  .btn-del-yes { padding: 8px 20px; background: var(--red); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  .btn-del-no { padding: 8px 20px; background: #eee; color: #555; border: none; border-radius: 6px; cursor: pointer; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #333; color: white; padding: 10px 20px; border-radius: 20px;
+    font-size: 13px; z-index: 500; opacity: 0; transition: opacity 0.3s;
+    white-space: nowrap; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="spinner"></div>
+  <h2>📒 MK Cash</h2>
+  <p>Connecting to Google Sheets…</p>
+</div>
+
+<!-- Account Selector -->
+<div class="account-screen" id="accountScreen">
+  <h1>📒 MK Cash Register</h1>
+  <div class="subtitle">Select Account</div>
+  <div class="sync-status ok" id="syncStatus">● Connected to Google Sheets</div>
+  <div class="account-cards" id="accountCards"></div>
+</div>
+
+<!-- Register -->
+<div class="register-screen" id="registerScreen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <div class="header-info">
+      <div class="acc-label">Account</div>
+      <h1 id="headerName">—</h1>
+    </div>
+    <div class="header-right">
+      <div class="label">Balance</div>
+      <div class="amount" id="totalBal">₹0</div>
+    </div>
+    <button class="sync-btn" id="syncBtn" onclick="syncNow()" title="Sync">☁️</button>
+  </div>
+  <div class="date-bar" id="dateBar"></div>
+  <div class="main" id="main"></div>
+</div>
+
+<!-- Entry Modal -->
+<div class="modal-overlay" id="entryModal">
+  <div class="modal">
+    <h3 id="modalTitle">Add Entry</h3>
+    <div class="type-toggle">
+      <button class="type-btn in active" id="typeIn" onclick="setType('in')">+ Cash IN</button>
+      <button class="type-btn out" id="typeOut" onclick="setType('out')">− Cash OUT</button>
+    </div>
+    <div class="cat-label">Category</div>
+    <div class="cat-chips" id="catChips"></div>
+    <div class="form-row">
+      <label>Description / Party Name</label>
+      <input type="text" id="entryDesc" placeholder="e.g. Cash Sale, Diesel, Advance…" />
+    </div>
+    <div class="form-row">
+      <label>Amount (₹)</label>
+      <input type="number" id="entryAmt" placeholder="0" min="0" inputmode="numeric" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveEntry()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Day Modal -->
+<div class="modal-overlay" id="newDayModal">
+  <div class="modal">
+    <h3>New Day</h3>
+    <div class="form-row">
+      <label>Date</label>
+      <input type="date" id="newDayDate" />
+    </div>
+    <div class="form-row">
+      <label>Opening Balance (₹)</label>
+      <input type="number" id="newDayOpening" placeholder="0" inputmode="numeric" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeNewDayModal()">Cancel</button>
+      <button class="btn-save" onclick="saveNewDay()">Open Day</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm -->
+<div class="del-overlay" id="delOverlay">
+  <div class="del-box">
+    <p>Delete this entry?<br><strong id="delDesc"></strong></p>
+    <div class="del-btns">
+      <button class="btn-del-no" onclick="closeDel()">Cancel</button>
+      <button class="btn-del-yes" onclick="confirmDel()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwm-VEzQ1PXcDbHAaA4wPPt-FrFiPiumyr3FQusx79p8uKUPc0G-nUkKWYGAp1z8UjN/exec';
+
+const ACCOUNTS = [
+  { id: 'sanjeet',   name: 'Sanjeet',   color: '#2563eb', initials: 'SJ' },
+  { id: 'manoj',     name: 'Manoj',     color: '#0f6b3a', initials: 'MK' },
+  { id: 'baitarini', name: 'Baitarini', color: '#7c3aed', initials: 'BT' },
+];
+
+const CATS = {
+  in:  ['Cash Sale', 'Cash Rec.', 'Loan Taken', 'Other IN'],
+  out: ['Diesel', 'Advance', 'Salary', 'Royalty', 'Lorri/Transport', 'Expense', 'Loan Pay', 'Other OUT']
+};
+
+// Local cache
+let cache = {};
+ACCOUNTS.forEach(a => { cache[a.id] = loadLocal(a.id); });
+
+let currentAccId = null;
+let currentDayId = null;
+let editingEntryId = null;
+let editingDayId = null;
+let entryType = 'in';
+let selectedCat = '';
+let delDayId = null;
+let delEntryId = null;
+
+// ── Storage helpers ───────────────────────────────────────────────────────────
+function loadLocal(id) {
+  return JSON.parse(localStorage.getItem('cashReg_' + id) || 'null') || { days: [] };
+}
+function saveLocal(id, data) {
+  localStorage.setItem('cashReg_' + id, JSON.stringify(data));
+}
+function accData() { return cache[currentAccId]; }
+function saveData(data) {
+  cache[currentAccId] = data;
+  saveLocal(currentAccId, data);
+  pushToSheet(currentAccId, data);
+}
+
+// ── Sheet API ─────────────────────────────────────────────────────────────────
+function dataToRows(data) {
+  // Header row + one row per entry
+  const rows = [['dayId','date','opening','entryId','type','cat','desc','amount']];
+  data.days.forEach(day => {
+    if (day.entries.length === 0) {
+      rows.push([day.id, day.date, day.opening, '', '', '', '', '']);
+    } else {
+      day.entries.forEach(e => {
+        rows.push([day.id, day.date, day.opening, e.id, e.type, e.cat||'', e.desc, e.amount]);
+      });
+    }
+  });
+  return rows;
+}
+
+function rowsToData(rows) {
+  if (!rows || rows.length <= 1) return { days: [] };
+  const data = { days: [] };
+  const dayMap = {};
+  rows.slice(1).forEach(r => {
+    const [dayId, date, opening, entryId, type, cat, desc, amount] = r;
+    if (!dayId) return;
+    if (!dayMap[dayId]) {
+      const day = { id: String(dayId), date: String(date), opening: Number(opening), entries: [] };
+      dayMap[dayId] = day;
+      data.days.push(day);
+    }
+    if (entryId) {
+      dayMap[dayId].entries.push({ id: String(entryId), type: String(type), cat: String(cat), desc: String(desc), amount: Number(amount) });
+    }
+  });
+  return data;
+}
+
+async function pushToSheet(accId, data) {
+  try {
+    document.getElementById('syncBtn').classList.add('syncing');
+    const rows = dataToRows(data);
+    await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'save', acc: accId, rows }),
+    });
+    showToast('☁️ Saved to Google Sheets');
+  } catch(e) {
+    showToast('⚠️ Offline — saved locally');
+  } finally {
+    document.getElementById('syncBtn').classList.remove('syncing');
+  }
+}
+
+async function pullFromSheet(accId) {
+  try {
+    const res = await fetch(`${API}?action=load&acc=${accId}`);
+    const rows = await res.json();
+    const data = rowsToData(rows);
+    if (data.days.length > 0) {
+      cache[accId] = data;
+      saveLocal(accId, data);
+    }
+  } catch(e) {
+    // use local cache
+  }
+}
+
+async function syncNow() {
+  showToast('Syncing…');
+  document.getElementById('syncBtn').classList.add('syncing');
+  await pullFromSheet(currentAccId);
+  document.getElementById('syncBtn').classList.remove('syncing');
+  currentDayId = accData().days.length ? accData().days[accData().days.length-1].id : null;
+  renderRegister();
+  showToast('✓ Synced');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function uid() { return 'x' + Date.now() + Math.random().toString(36).slice(2,5); }
+function fmtAmt(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+function fmtDate(d) {
+  if (!d) return '';
+  const [y,m,day] = String(d).split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${day}-${months[+m-1]}-${y.slice(2)}`;
+}
+function dayClosing(day) {
+  let bal = Number(day.opening);
+  day.entries.forEach(e => { bal += e.type === 'in' ? Number(e.amount) : -Number(e.amount); });
+  return bal;
+}
+function lastBalance(data) {
+  if (!data.days.length) return 0;
+  return dayClosing(data.days[data.days.length - 1]);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Account Screen ────────────────────────────────────────────────────────────
+function renderAccountScreen() {
+  document.getElementById('accountScreen').classList.add('show');
+  document.getElementById('registerScreen').classList.remove('show');
+  const container = document.getElementById('accountCards');
+  container.innerHTML = '';
+  ACCOUNTS.forEach(acc => {
+    const bal = lastBalance(cache[acc.id]);
+    const card = document.createElement('div');
+    card.className = 'account-card';
+    card.innerHTML = `
+      <div class="account-avatar" style="background:${acc.color}">${acc.initials}</div>
+      <div class="account-info">
+        <div class="account-name">${acc.name}</div>
+        <div class="account-bal-label">Current Balance</div>
+        <div class="account-bal-amt">${fmtAmt(bal)}</div>
+      </div>
+      <div class="account-arrow">›</div>
+    `;
+    card.onclick = () => openAccount(acc.id);
+    container.appendChild(card);
+  });
+}
+
+async function openAccount(id) {
+  currentAccId = id;
+  const acc = ACCOUNTS.find(a => a.id === id);
+  document.getElementById('accountScreen').classList.remove('show');
+  document.getElementById('registerScreen').classList.add('show');
+  document.getElementById('headerName').textContent = acc.name;
+  document.documentElement.style.setProperty('--accent', acc.color);
+
+  // Pull latest from sheet
+  showToast('Loading…');
+  await pullFromSheet(id);
+  const data = accData();
+  currentDayId = data.days.length ? data.days[data.days.length-1].id : null;
+  renderRegister();
+  setTimeout(() => { if (currentDayId) scrollToDay(currentDayId); }, 120);
+}
+
+function goBack() {
+  document.documentElement.style.setProperty('--accent', '#e8792a');
+  renderAccountScreen();
+}
+
+// ── Register ──────────────────────────────────────────────────────────────────
+function renderRegister() {
+  const data = accData();
+  document.getElementById('totalBal').textContent = fmtAmt(lastBalance(data));
+
+  const bar = document.getElementById('dateBar');
+  bar.innerHTML = '';
+  data.days.forEach(day => {
+    const chip = document.createElement('div');
+    chip.className = 'date-chip' + (day.id === currentDayId ? ' active' : '');
+    chip.textContent = fmtDate(day.date);
+    chip.onclick = () => { currentDayId = day.id; renderRegister(); scrollToDay(day.id); };
+    bar.appendChild(chip);
+  });
+
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+
+  if (!data.days.length) {
+    main.innerHTML = `<div class="empty"><div class="icon">📒</div><p>No entries yet.<br>Tap below to start a new day.</p></div>`;
+  }
+
+  data.days.forEach(day => {
+    const closing  = dayClosing(day);
+    const totalIn  = day.entries.filter(e => e.type === 'in').reduce((s,e) => s+Number(e.amount), 0);
+    const totalOut = day.entries.filter(e => e.type === 'out').reduce((s,e) => s+Number(e.amount), 0);
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    card.id = 'day-' + day.id;
+    card.innerHTML = `
+      <div class="day-header">
+        <div class="day-date">${fmtDate(day.date)}</div>
+        <div class="day-opening">Bal. <span>${fmtAmt(day.opening)}</span></div>
+      </div>
+      ${day.entries.map(e => `
+        <div class="entry">
+          <div class="entry-type ${e.type}">${e.type==='in'?'+':'−'}</div>
+          <div class="entry-desc">
+            ${e.desc}
+            ${e.cat ? `<div class="entry-party">${e.cat}</div>` : ''}
+          </div>
+          <div class="entry-amount ${e.type}">${fmtAmt(e.amount)}</div>
+          <div class="entry-actions">
+            <button class="btn-icon" onclick="editEntry('${day.id}','${e.id}')">✏️</button>
+            <button class="btn-icon" onclick="askDel('${day.id}','${e.id}','${String(e.desc).replace(/'/g,"\\'")}')">🗑</button>
+          </div>
+        </div>
+      `).join('')}
+      <div class="add-entry-area">
+        <button class="add-entry-btn" onclick="openModal('${day.id}')">+ Add Entry</button>
+      </div>
+      <div class="day-footer">
+        <div class="day-summary">
+          <div class="sum-item in">Total IN<span>${fmtAmt(totalIn)}</span></div>
+          <div class="sum-item out">Total OUT<span>${fmtAmt(totalOut)}</span></div>
+        </div>
+        <div class="day-closing">
+          <div class="label">Cash Bal.</div>
+          <div class="bal">${fmtAmt(closing)}</div>
+        </div>
+      </div>
+    `;
+    main.appendChild(card);
+  });
+
+  const btn = document.createElement('button');
+  btn.className = 'add-day-btn';
+  const lastClos = data.days.length ? dayClosing(data.days[data.days.length-1]) : 0;
+  btn.textContent = `+ New Day  (Opening: ${fmtAmt(lastClos)})`;
+  btn.onclick = () => openNewDayModal();
+  main.appendChild(btn);
+}
+
+function scrollToDay(id) {
+  setTimeout(() => {
+    const el = document.getElementById('day-' + id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
+
+// ── Entry Modal ───────────────────────────────────────────────────────────────
+function openModal(dayId, entryId = null) {
+  editingDayId = dayId; editingEntryId = entryId;
+  if (entryId) {
+    const data = accData();
+    const day = data.days.find(d => d.id === dayId);
+    const entry = day.entries.find(e => e.id === entryId);
+    entryType = entry.type;
+    document.getElementById('entryDesc').value = entry.desc;
+    document.getElementById('entryAmt').value = entry.amount;
+    selectedCat = entry.cat || '';
+    document.getElementById('modalTitle').textContent = 'Edit Entry';
+  } else {
+    entryType = 'in';
+    document.getElementById('entryDesc').value = '';
+    document.getElementById('entryAmt').value = '';
+    selectedCat = '';
+    document.getElementById('modalTitle').textContent = 'Add Entry';
+  }
+  setType(entryType);
+  document.getElementById('entryModal').classList.add('show');
+  setTimeout(() => document.getElementById('entryAmt').focus(), 300);
+}
+
+function editEntry(dayId, entryId) { openModal(dayId, entryId); }
+
+function setType(t) {
+  entryType = t;
+  document.getElementById('typeIn').classList.toggle('active', t === 'in');
+  document.getElementById('typeOut').classList.toggle('active', t === 'out');
+  renderCats();
+}
+
+function renderCats() {
+  const chips = document.getElementById('catChips');
+  chips.innerHTML = '';
+  CATS[entryType].forEach(cat => {
+    const chip = document.createElement('div');
+    chip.className = 'cat-chip' + (selectedCat === cat ? ' selected' : '');
+    chip.textContent = cat;
+    chip.onclick = () => { selectedCat = cat; renderCats(); };
+    chips.appendChild(chip);
+  });
+}
+
+function closeModal() {
+  document.getElementById('entryModal').classList.remove('show');
+  editingEntryId = null; editingDayId = null;
+}
+
+function saveEntry() {
+  const desc = document.getElementById('entryDesc').value.trim();
+  const amt  = parseFloat(document.getElementById('entryAmt').value);
+  if (!desc) { alert('Enter description'); return; }
+  if (!amt || amt <= 0) { alert('Enter valid amount'); return; }
+  const data = accData();
+  const day = data.days.find(d => d.id === editingDayId);
+  if (editingEntryId) {
+    const entry = day.entries.find(e => e.id === editingEntryId);
+    entry.type = entryType; entry.desc = desc; entry.amount = amt; entry.cat = selectedCat;
+  } else {
+    day.entries.push({ id: uid(), type: entryType, cat: selectedCat, desc, amount: amt });
+  }
+  saveData(data); closeModal(); renderRegister();
+}
+
+// ── New Day Modal ─────────────────────────────────────────────────────────────
+function openNewDayModal() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('newDayDate').value = today;
+  document.getElementById('newDayOpening').value = lastBalance(accData());
+  document.getElementById('newDayModal').classList.add('show');
+}
+function closeNewDayModal() { document.getElementById('newDayModal').classList.remove('show'); }
+function saveNewDay() {
+  const date = document.getElementById('newDayDate').value;
+  const opening = parseFloat(document.getElementById('newDayOpening').value) || 0;
+  if (!date) { alert('Select date'); return; }
+  const data = accData();
+  const newDay = { id: uid(), date, opening, entries: [] };
+  data.days.push(newDay);
+  saveData(data); currentDayId = newDay.id;
+  closeNewDayModal(); renderRegister(); scrollToDay(newDay.id);
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+function askDel(dayId, entryId, desc) {
+  delDayId = dayId; delEntryId = entryId;
+  document.getElementById('delDesc').textContent = desc;
+  document.getElementById('delOverlay').classList.add('show');
+}
+function closeDel() { document.getElementById('delOverlay').classList.remove('show'); }
+function confirmDel() {
+  const data = accData();
+  const day = data.days.find(d => d.id === delDayId);
+  day.entries = day.entries.filter(e => e.id !== delEntryId);
+  saveData(data); closeDel(); renderRegister();
+}
+
+// ── App Icon ──────────────────────────────────────────────────────────────────
+(function() {
+  const c = document.createElement('canvas');
+  c.width = 180; c.height = 180;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,180,180);
+  grad.addColorStop(0, '#1a1a2e'); grad.addColorStop(1, '#2d2d4e');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,180,180);
+  ctx.fillStyle = '#e8792a'; ctx.fillRect(0,120,180,60);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 68px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('MK', 90, 85);
+  ctx.font = 'bold 16px sans-serif'; ctx.fillText('CASH', 90, 148);
+  const link = document.createElement('link');
+  link.rel = 'apple-touch-icon'; link.href = c.toDataURL('image/png');
+  document.head.appendChild(link);
+})();
+
+// ── Boot — load all accounts from sheet then show ─────────────────────────────
+(async function() {
+  try {
+    await Promise.all(ACCOUNTS.map(a => pullFromSheet(a.id)));
+    document.getElementById('syncStatus').textContent = '● Connected to Google Sheets';
+    document.getElementById('syncStatus').className = 'sync-status ok';
+  } catch(e) {
+    document.getElementById('syncStatus').textContent = '● Offline — using local data';
+    document.getElementById('syncStatus').className = 'sync-status err';
+  }
+  document.getElementById('loadingScreen').style.display = 'none';
+  renderAccountScreen();
+})();
+</script>
+</body>
+</html>
