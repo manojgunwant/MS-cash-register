@@ -143,8 +143,7 @@
   .entry-amount { font-family: 'Kalam', cursive; font-size: 15px; font-weight: 700; min-width: 78px; text-align: right; }
   .entry-amount.in { color: var(--green); }
   .entry-amount.out { color: var(--red); }
-  .entry-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s; }
-  .entry:hover .entry-actions { opacity: 1; }
+  .entry-actions { display: flex; gap: 4px; opacity: 1; }
   .btn-icon {
     width: 26px; height: 26px; border: none; border-radius: 4px;
     cursor: pointer; display: flex; align-items: center; justify-content: center;
@@ -454,9 +453,15 @@ function uid() { return 'x' + Date.now() + Math.random().toString(36).slice(2,5)
 function fmtAmt(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
 function fmtDate(d) {
   if (!d) return '';
-  const [y,m,day] = String(d).split('-');
+  // Handle ISO timestamps like "2026-05-16T18:30:00.000Z" - extract date part only
+  const dateStr = String(d).split('T')[0];
+  const parts = dateStr.split('-');
+  if (parts.length < 3) return String(d);
+  const [y, m, day] = parts;
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${day}-${months[+m-1]}-${y.slice(2)}`;
+  const mIdx = parseInt(m) - 1;
+  if (mIdx < 0 || mIdx > 11) return dateStr;
+  return `${day}-${months[mIdx]}-${y.slice(2)}`;
 }
 function dayClosing(day) {
   let bal = Number(day.opening);
@@ -551,7 +556,10 @@ function renderRegister() {
     card.innerHTML = `
       <div class="day-header">
         <div class="day-date">${fmtDate(day.date)}</div>
-        <div class="day-opening">Bal. <span>${fmtAmt(day.opening)}</span></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="day-opening">Bal. <span>${fmtAmt(day.opening)}</span></div>
+          <button onclick="askDelDay('${day.id}')" style="background:rgba(255,255,255,0.15);border:none;color:white;width:24px;height:24px;border-radius:4px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;">🗑</button>
+        </div>
       </div>
       ${day.entries.map(e => `
         <div class="entry">
@@ -685,6 +693,12 @@ function saveNewDay() {
 }
 
 // ── Delete ────────────────────────────────────────────────────────────────────
+function askDelDay(dayId) {
+  delDayId = dayId; delEntryId = null;
+  const day = accData().days.find(d => d.id === dayId);
+  document.getElementById('delDesc').textContent = fmtDate(day.date) + ' (entire day)';
+  document.getElementById('delOverlay').classList.add('show');
+}
 function askDel(dayId, entryId, desc) {
   delDayId = dayId; delEntryId = entryId;
   document.getElementById('delDesc').textContent = desc;
@@ -693,8 +707,13 @@ function askDel(dayId, entryId, desc) {
 function closeDel() { document.getElementById('delOverlay').classList.remove('show'); }
 function confirmDel() {
   const data = accData();
-  const day = data.days.find(d => d.id === delDayId);
-  day.entries = day.entries.filter(e => e.id !== delEntryId);
+  if (delEntryId) {
+    const day = data.days.find(d => d.id === delDayId);
+    day.entries = day.entries.filter(e => e.id !== delEntryId);
+  } else {
+    // Delete entire day
+    data.days = data.days.filter(d => d.id !== delDayId);
+  }
   saveData(data); closeDel(); renderRegister();
 }
 
@@ -716,6 +735,63 @@ function confirmDel() {
   document.head.appendChild(link);
 })();
 
+// ── Seed Baitarini data ──────────────────────────────────────────────────────
+function seedBaitarini() {
+  const existing = loadLocal("baitarini");
+  if (existing.days.length >= 9) return; // already has full data
+  const data = { days: [
+    { id: "b01", date: "2026-05-01", opening: 422206, entries: [
+      { id: "b01e1", type: "out", cat: "Advance", desc: "Rakesh Advance", amount: 2000 },
+      { id: "b01e2", type: "out", cat: "Expense", desc: "KOVad\/Furnel Pay", amount: 10000 }
+    ]},
+    { id: "b02", date: "2026-05-02", opening: 410206, entries: [
+      { id: "b02e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 38100 }
+    ]},
+    { id: "b03", date: "2026-05-03", opening: 448306, entries: [
+      { id: "b03e1", type: "out", cat: "Loan Pay", desc: "Tikna (Mining wala)", amount: 50000 },
+      { id: "b03e2", type: "out", cat: "Loan Pay", desc: "Chanda Muggot", amount: 50000 }
+    ]},
+    { id: "b04", date: "2026-05-04", opening: 348306, entries: [
+      { id: "b04e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 30000 },
+      { id: "b04e2", type: "in", cat: "Cash Rec.", desc: "Cash Rec. - Nihal", amount: 10000 },
+      { id: "b04e3", type: "in", cat: "Cash Rec.", desc: "Cash Rec. - Badal Mohanta", amount: 85833 },
+      { id: "b04e4", type: "out", cat: "Expense", desc: "Lorri Light", amount: 460 },
+      { id: "b04e5", type: "out", cat: "Expense", desc: "Inverter Transport", amount: 50 },
+      { id: "b04e6", type: "out", cat: "Expense", desc: "Meal", amount: 380 },
+      { id: "b04e7", type: "out", cat: "Expense", desc: "Lora Drink", amount: 70 }
+    ]},
+    { id: "b05", date: "2026-05-05", opening: 473179, entries: [
+      { id: "b05e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 37000 },
+      { id: "b05e2", type: "out", cat: "Advance", desc: "Tikna Payment Adv.", amount: 250000 },
+      { id: "b05e3", type: "out", cat: "Diesel", desc: "Diesel", amount: 1000 }
+    ]},
+    { id: "b06", date: "2026-05-06", opening: 259179, entries: [
+      { id: "b06e1", type: "out", cat: "Expense", desc: "Elect. Work", amount: 300 },
+      { id: "b06e2", type: "out", cat: "Expense", desc: "CII Kagangia", amount: 10000 }
+    ]},
+    { id: "b07", date: "2026-05-07", opening: 248879, entries: [
+      { id: "b07e1", type: "in", cat: "Cash Rec.", desc: "Cash Rec. - Ashroy", amount: 50000 },
+      { id: "b07e2", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 75165 },
+      { id: "b07e3", type: "out", cat: "Expense", desc: "Pradeep Final Bday", amount: 11600 },
+      { id: "b07e4", type: "out", cat: "Advance", desc: "KOVad Ali Adv.", amount: 50000 },
+      { id: "b07e5", type: "out", cat: "Expense", desc: "Printer Book", amount: 650 }
+    ]},
+    { id: "b08a", date: "2026-05-08", opening: 311794, entries: [
+      { id: "b08ae1", type: "out", cat: "Expense", desc: "Vegetable", amount: 200 },
+      { id: "b08ae2", type: "out", cat: "Expense", desc: "Drinkwater", amount: 160 }
+    ]},
+    { id: "b08b", date: "2026-05-08", opening: 311434, entries: [
+      { id: "b08be1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 7170 }
+    ]},
+    { id: "b09", date: "2026-05-09", opening: 318604, entries: [
+      { id: "b09e1", type: "out", cat: "Expense", desc: "Electrician", amount: 700 }
+    ]},
+  ]};
+  saveLocal("baitarini", data);
+  cache["baitarini"] = data;
+  pushToSheet("baitarini", data);
+}
+
 // ── Boot — load all accounts from sheet then show ─────────────────────────────
 (async function() {
   try {
@@ -726,6 +802,7 @@ function confirmDel() {
     document.getElementById('syncStatus').textContent = '● Offline — using local data';
     document.getElementById('syncStatus').className = 'sync-status err';
   }
+  seedBaitarini();
   document.getElementById('loadingScreen').style.display = 'none';
   renderAccountScreen();
 })();
