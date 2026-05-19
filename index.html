@@ -738,11 +738,15 @@ function confirmDel() {
 // ── Seed Baitarini data ──────────────────────────────────────────────────────
 function seedBaitarini() {
   const existing = loadLocal("baitarini");
-  if (existing.days.length >= 9) return; // already has full data
+  if (existing.days.length >= 19) return; // already has full data
   const data = { days: [
+    { id: "b00", date: "2026-04-30", opening: 389406, entries: [
+      { id: "b00e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 34300 },
+      { id: "b00e2", type: "out", cat: "Expense", desc: "Driver 3 ppl", amount: 1500 }
+    ]},
     { id: "b01", date: "2026-05-01", opening: 422206, entries: [
       { id: "b01e1", type: "out", cat: "Advance", desc: "Rakesh Advance", amount: 2000 },
-      { id: "b01e2", type: "out", cat: "Expense", desc: "KOVad\/Furnel Pay", amount: 10000 }
+      { id: "b01e2", type: "out", cat: "Expense", desc: "KOVad/Furnel Pay", amount: 10000 }
     ]},
     { id: "b02", date: "2026-05-02", opening: 410206, entries: [
       { id: "b02e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 38100 }
@@ -786,6 +790,72 @@ function seedBaitarini() {
     { id: "b09", date: "2026-05-09", opening: 318604, entries: [
       { id: "b09e1", type: "out", cat: "Expense", desc: "Electrician", amount: 700 }
     ]},
+    { id: "b10", date: "2026-05-10", opening: 317904, entries: [
+      { id: "b10e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 13144 },
+      { id: "b10e2", type: "in", cat: "Cash Rec.", desc: "Cash Rec. - Mahesh Lakh.", amount: 70000 },
+      { id: "b10e3", type: "in", cat: "Cash Rec.", desc: "Cash Rec. - Monti Bahu", amount: 24000 },
+      { id: "b10e4", type: "in", cat: "Cash Rec.", desc: "Cash Rec. - Rakesh Ram", amount: 24000 },
+      { id: "b10e5", type: "out", cat: "Expense", desc: "Loaller Op. Asri Sch.", amount: 13200 },
+      { id: "b10e6", type: "out", cat: "Advance", desc: "Rakesh Salary Adv. Apr.", amount: 3000 },
+      { id: "b10e7", type: "out", cat: "Expense", desc: "Sabji", amount: 400 },
+      { id: "b10e8", type: "out", cat: "Expense", desc: "Mistri Grela", amount: 500 },
+      { id: "b10e9", type: "out", cat: "Expense", desc: "Balling Grela", amount: 7300 },
+      { id: "b10e10", type: "out", cat: "Loan Pay", desc: "KOVad Ali A/C", amount: 100000 }
+    ]},
+    { id: "b11", date: "2026-05-11", opening: 324648, entries: [
+      { id: "b11e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 13266 },
+      { id: "b11e2", type: "in", cat: "Cash Rec.", desc: "Maheswar Shah Cash Rec.", amount: 110000 },
+      { id: "b11e3", type: "out", cat: "Diesel", desc: "Diesel Grela", amount: 2000 },
+      { id: "b11e4", type: "out", cat: "Loan Pay", desc: "KOVad Ali A/C", amount: 50000 },
+      { id: "b11e5", type: "out", cat: "Expense", desc: "Chanda Krishna Mandir", amount: 30000 },
+      { id: "b11e6", type: "out", cat: "Loan Pay", desc: "KOVad Ali A/C 2nd", amount: 30000 }
+    ]},
+    { id: "b12", date: "2026-05-12", opening: 335914, entries: [
+      { id: "b12e1", type: "out", cat: "Expense", desc: "Vegetable (Lasun Mirchi)", amount: 360 },
+      { id: "b12e2", type: "out", cat: "Expense", desc: "Two Sim Card", amount: 700 }
+    ]},
+    { id: "b13", date: "2026-05-13", opening: 334854, entries: [
+      { id: "b13e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 12500 },
+      { id: "b13e2", type: "out", cat: "Diesel", desc: "Hyva Diesel", amount: 8000 },
+      { id: "b13e3", type: "out", cat: "Expense", desc: "Food 4 ppl", amount: 1140 }
+    ]},
+    { id: "b14", date: "2026-05-14", opening: 338214, entries: [
+      { id: "b14e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 14400 }
+    ]},
+    { id: "b15", date: "2026-05-15", opening: 352614, entries: [
+      { id: "b15e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 6600 },
+      { id: "b15e2", type: "out", cat: "Salary", desc: "Kailesh Watchman April", amount: 6500 },
+      { id: "b15e3", type: "out", cat: "Salary", desc: "Satyajit Salary", amount: 18000 },
+      { id: "b15e4", type: "out", cat: "Expense", desc: "Mediawala", amount: 2000 },
+      { id: "b15e5", type: "out", cat: "Expense", desc: "Vegetable", amount: 200 },
+      { id: "b15e6", type: "out", cat: "Expense", desc: "Pen/Marker", amount: 70 },
+      { id: "b15e7", type: "out", cat: "Expense", desc: "Hyva Tyre Repairing", amount: 12000 },
+      { id: "b15e8", type: "out", cat: "Advance", desc: "Rakesh Salary Adv. April", amount: 28000 },
+      { id: "b15e9", type: "out", cat: "Expense", desc: "Petrol", amount: 300 }
+    ]},
+    { id: "b16", date: "2026-05-16", opening: 303444, entries: [
+      { id: "b16e1", type: "in", cat: "Cash Rec.", desc: "Cash Rec. - Badal Mohanta", amount: 27000 },
+      { id: "b16e2", type: "in", cat: "Cash Sale", desc: "Cash Selling", amount: 35145 },
+      { id: "b16e3", type: "out", cat: "Expense", desc: "Home Pipe Fitting", amount: 1000 },
+      { id: "b16e4", type: "out", cat: "Advance", desc: "Rakesh Salary Adv.", amount: 34145 },
+      { id: "b16e5", type: "out", cat: "Expense", desc: "Bike Petrol", amount: 200 },
+      { id: "b16e6", type: "out", cat: "Expense", desc: "AML/ALMD", amount: 50000 },
+      { id: "b16e7", type: "out", cat: "Expense", desc: "Naska", amount: 120 },
+      { id: "b16e8", type: "out", cat: "Expense", desc: "Loader Insurance", amount: 8635 },
+      { id: "b16e9", type: "out", cat: "Diesel", desc: "Bolero Diesel", amount: 2000 }
+    ]},
+    { id: "b17", date: "2026-05-17", opening: 269489, entries: []},
+    { id: "b18", date: "2026-05-18", opening: 269489, entries: [
+      { id: "b18e1", type: "in", cat: "Cash Sale", desc: "Cash Sale", amount: 4700 },
+      { id: "b18e2", type: "in", cat: "Cash Rec.", desc: "Cash Rec. - Badal", amount: 17900 },
+      { id: "b18e3", type: "out", cat: "Advance", desc: "Mining Advance", amount: 40000 },
+      { id: "b18e4", type: "out", cat: "Advance", desc: "Mining Advance 4 ppl", amount: 3000 },
+      { id: "b18e5", type: "out", cat: "Advance", desc: "Sethi Advance", amount: 10000 },
+      { id: "b18e6", type: "out", cat: "Expense", desc: "Hyva Pore Booster", amount: 6700 },
+      { id: "b18e7", type: "out", cat: "Expense", desc: "Cosmos/Loader", amount: 4490 },
+      { id: "b18e8", type: "out", cat: "Expense", desc: "Petrol Bike", amount: 400 },
+      { id: "b18e9", type: "out", cat: "Advance", desc: "Prahlad Adv.", amount: 20000 }
+    ]}
   ]};
   saveLocal("baitarini", data);
   cache["baitarini"] = data;
